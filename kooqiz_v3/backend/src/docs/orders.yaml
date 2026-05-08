@@ -1,0 +1,293 @@
+# ============================================================
+# ORDERS ROUTES
+# ============================================================
+
+/orders:
+  post:
+    tags: [Orders]
+    summary: Passer une commande (public)
+    description: |
+      Crée une nouvelle commande. L'authentification est **optionnelle** — les clients sans compte peuvent commander.
+      Les prix sont **toujours recalculés depuis la base de données** (le frontend n'est pas de confiance pour les prix).
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [customer, items, delivery, payment]
+            properties:
+              customer:
+                type: object
+                required: [name, phone]
+                properties:
+                  name:  { type: string, example: Ama Koffi }
+                  phone: { type: string, example: "+22967000000" }
+                  email: { type: string, format: email, example: ama@example.com }
+              items:
+                type: array
+                minItems: 1
+                items:
+                  type: object
+                  required: [menuItemId, quantity]
+                  properties:
+                    menuItemId: { type: string, example: 64a1b2c3d4e5f6a7b8c9d0e1 }
+                    quantity:   { type: integer, minimum: 1, maximum: 50, example: 2 }
+                    note:       { type: string, example: "Sans sucre ajouté" }
+              delivery:
+                type: object
+                required: [type]
+                properties:
+                  type:     { type: string, enum: [livraison, emporter, sur-place], example: livraison }
+                  address:  { type: string, example: "Cotonou, Akpakpa, Rue des Brasseurs" }
+                  quarter:  { type: string, example: Akpakpa }
+                  landmark: { type: string, example: "En face de l'église Saint-Michel" }
+              payment:
+                type: object
+                properties:
+                  method: { type: string, enum: [especes, mobile-money, carte, en-ligne], default: especes }
+              customerNote:
+                type: string
+                example: "Pas de piment svp"
+              source:
+                type: string
+                enum: [web, whatsapp, telephone, sur-place]
+                default: web
+          examples:
+            livraison:
+              summary: Commande en livraison
+              value:
+                customer:
+                  name: Ama Koffi
+                  phone: "+22967000000"
+                  email: ama@example.com
+                items:
+                  - menuItemId: "64a1b2c3d4e5f6a7b8c9d0e1"
+                    quantity: 2
+                    note: "Sans sucre"
+                  - menuItemId: "64a1b2c3d4e5f6a7b8c9d0e2"
+                    quantity: 1
+                delivery:
+                  type: livraison
+                  address: "Akpakpa, Rue des Brasseurs"
+                  quarter: Akpakpa
+                payment:
+                  method: mobile-money
+            emporter:
+              summary: Commande à emporter
+              value:
+                customer:
+                  name: Kwame Asante
+                  phone: "+22961234567"
+                items:
+                  - menuItemId: "64a1b2c3d4e5f6a7b8c9d0e1"
+                    quantity: 1
+                delivery:
+                  type: emporter
+                payment:
+                  method: especes
+    responses:
+      '201':
+        description: Commande créée avec succès
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean, example: true }
+                message: { type: string, example: Commande créée avec succès }
+                data:
+                  $ref: '#/components/schemas/Order'
+      '400':
+        description: Produit indisponible ou introuvable
+      '422':
+        $ref: '#/components/responses/ValidationError'
+
+/orders/track/{orderNumber}:
+  get:
+    tags: [Orders]
+    summary: Suivre une commande par son numéro
+    description: Permet à un client de suivre sa commande sans être connecté.
+    parameters:
+      - in: path
+        name: orderNumber
+        required: true
+        schema: { type: string }
+        example: KQZ-20240101-AB12
+    responses:
+      '200':
+        description: Commande trouvée
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean }
+                data:
+                  $ref: '#/components/schemas/Order'
+      '404':
+        $ref: '#/components/responses/NotFound'
+
+/orders/{id}:
+  get:
+    tags: [Orders]
+    summary: Détail d'une commande (client connecté)
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    responses:
+      '200':
+        description: Commande trouvée
+      '401':
+        $ref: '#/components/responses/Unauthorized'
+      '404':
+        $ref: '#/components/responses/NotFound'
+
+# ============================================================
+# ADMIN - ORDERS
+# ============================================================
+
+/admin/orders:
+  get:
+    tags: [Admin - Orders]
+    summary: "[Admin] Lister toutes les commandes"
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum: [en-attente,confirmee,en-preparation,prete,en-livraison,livree,annulee]
+        description: Filtrer par statut
+      - in: query
+        name: search
+        schema: { type: string }
+        description: Chercher par numéro de commande, nom ou téléphone client
+      - in: query
+        name: dateFrom
+        schema: { type: string, format: date }
+        example: "2024-01-01"
+      - in: query
+        name: dateTo
+        schema: { type: string, format: date }
+        example: "2024-01-31"
+      - in: query
+        name: deliveryType
+        schema:
+          type: string
+          enum: [livraison, emporter, sur-place]
+      - in: query
+        name: page
+        schema: { type: integer, default: 1 }
+      - in: query
+        name: limit
+        schema: { type: integer, default: 20 }
+    responses:
+      '200':
+        description: Commandes récupérées
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:    { type: boolean }
+                data:
+                  type: array
+                  items: { $ref: '#/components/schemas/Order' }
+                pagination: { $ref: '#/components/schemas/Pagination' }
+      '401':
+        $ref: '#/components/responses/Unauthorized'
+
+/admin/orders/{id}:
+  get:
+    tags: [Admin - Orders]
+    summary: "[Admin] Détail d'une commande"
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    responses:
+      '200':
+        description: Commande trouvée
+      '404':
+        $ref: '#/components/responses/NotFound'
+  delete:
+    tags: [Admin - Orders]
+    summary: "[Admin uniquement] Supprimer une commande"
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    responses:
+      '200':
+        description: Commande supprimée
+      '403':
+        $ref: '#/components/responses/Forbidden'
+      '404':
+        $ref: '#/components/responses/NotFound'
+
+/admin/orders/{id}/status:
+  patch:
+    tags: [Admin - Orders]
+    summary: "[Admin] Mettre à jour le statut d'une commande"
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status:
+                type: string
+                enum: [en-attente,confirmee,en-preparation,prete,en-livraison,livree,annulee]
+                example: confirmee
+              note:
+                type: string
+                example: "Commande confirmée, préparation dans 15 min"
+              cancelReason:
+                type: string
+                description: Obligatoire si status = annulee
+                example: "Client injoignable"
+          examples:
+            confirm:
+              summary: Confirmer une commande
+              value: { status: confirmee, note: "Confirmée !" }
+            cancel:
+              summary: Annuler une commande
+              value: { status: annulee, cancelReason: "Rupture de stock" }
+            deliver:
+              summary: Marquer comme livrée
+              value: { status: livree }
+    responses:
+      '200':
+        description: Statut mis à jour
+        content:
+          application/json:
+            example:
+              success: true
+              message: Statut mis à jour → confirmee
+              data:
+                status: confirmee
+      '400':
+        description: Transition de statut invalide
+      '404':
+        $ref: '#/components/responses/NotFound'

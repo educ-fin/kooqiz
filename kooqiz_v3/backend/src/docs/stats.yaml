@@ -1,0 +1,322 @@
+# ============================================================
+# ADMIN - STATS ROUTES
+# ============================================================
+
+/admin/stats/dashboard:
+  get:
+    tags: [Admin - Stats]
+    summary: "[Admin] Dashboard — KPIs principaux"
+    description: |
+      Retourne tous les indicateurs clés pour le tableau de bord admin :
+      - Chiffre d'affaires aujourd'hui et ce mois
+      - Commandes actives et réservations en attente
+      - Top 5 produits du mois
+      - Graphique CA des 7 derniers jours
+      - Répartition par statut et type de livraison
+    security:
+      - BearerAuth: []
+    responses:
+      '200':
+        description: Dashboard récupéré
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean, example: true }
+                data:
+                  type: object
+                  properties:
+                    today:
+                      type: object
+                      properties:
+                        revenue:      { type: number, example: 45000 }
+                        orders:       { type: integer, example: 18 }
+                        avgOrder:     { type: number, example: 2500 }
+                        reservations: { type: integer, example: 6 }
+                    month:
+                      type: object
+                      properties:
+                        revenue:          { type: number, example: 850000 }
+                        orders:           { type: integer, example: 340 }
+                        revenueVariation: { type: string, example: "+12.5%" }
+                    active:
+                      type: object
+                      properties:
+                        orders:       { type: integer, example: 5 }
+                        reservations: { type: integer, example: 3 }
+                    totals:
+                      type: object
+                      properties:
+                        products: { type: integer, example: 42 }
+                        clients:  { type: integer, example: 215 }
+                    charts:
+                      type: object
+                      properties:
+                        last7Days:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              date:    { type: string, example: "2024-01-15" }
+                              label:   { type: string, example: "lun. 15" }
+                              revenue: { type: number, example: 38000 }
+                              orders:  { type: integer, example: 15 }
+                        ordersByStatus:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              _id:   { type: string, example: livree }
+                              count: { type: integer, example: 120 }
+                        ordersByType:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              _id:     { type: string, example: livraison }
+                              count:   { type: integer, example: 200 }
+                              revenue: { type: number, example: 500000 }
+                    topProducts:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          _id:      { type: string }
+                          name:     { type: string, example: "Bubble Tea Taro" }
+                          emoji:    { type: string, example: "🧋" }
+                          quantity: { type: integer, example: 145 }
+                          revenue:  { type: number, example: 362500 }
+      '401':
+        $ref: '#/components/responses/Unauthorized'
+      '403':
+        $ref: '#/components/responses/Forbidden'
+
+/admin/stats/revenue:
+  get:
+    tags: [Admin - Stats]
+    summary: "[Admin] Chiffre d'affaires détaillé"
+    description: |
+      Retourne le CA détaillé avec granularité selon la période choisie :
+      - `day` → par heure (00:00 à 23:00)
+      - `week` → par jour (7 derniers jours)
+      - `month` → par jour du mois
+      - `year` → par mois
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: query
+        name: period
+        schema:
+          type: string
+          enum: [day, week, month, year]
+          default: month
+        description: Granularité de la période
+      - in: query
+        name: year
+        schema: { type: integer }
+        example: 2024
+        description: Année (défaut = année courante)
+      - in: query
+        name: month
+        schema: { type: integer, minimum: 1, maximum: 12 }
+        example: 12
+        description: Mois 1-12 (utilisé avec period=month ou period=day)
+    responses:
+      '200':
+        description: Revenus récupérés
+        content:
+          application/json:
+            example:
+              success: true
+              data:
+                period: month
+                start: "2024-12-01T00:00:00.000Z"
+                end:   "2024-12-31T23:59:59.000Z"
+                totals:
+                  revenue: 850000
+                  orders: 340
+                data:
+                  - _id: "2024-12-01"
+                    revenue: 28000
+                    orders: 11
+                    avgOrder: 2545
+                  - _id: "2024-12-02"
+                    revenue: 35000
+                    orders: 14
+                    avgOrder: 2500
+      '401':
+        $ref: '#/components/responses/Unauthorized'
+      '403':
+        $ref: '#/components/responses/Forbidden'
+
+/admin/stats/products:
+  get:
+    tags: [Admin - Stats]
+    summary: "[Admin] Performances des produits"
+    description: |
+      Retourne les produits les plus commandés et ceux jamais commandés sur la période.
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: query
+        name: days
+        schema: { type: integer, default: 30, minimum: 1, maximum: 365 }
+        description: "Période en jours (ex: 30 = dernier mois)"
+        example: 30
+      - in: query
+        name: limit
+        schema: { type: integer, default: 10, maximum: 50 }
+        description: Nombre de top produits à retourner
+        example: 10
+    responses:
+      '200':
+        description: Stats produits récupérées
+        content:
+          application/json:
+            example:
+              success: true
+              data:
+                period: "30 derniers jours"
+                topProducts:
+                  - _id: "64a1b2c3d4e5f6a7b8c9d0e1"
+                    name: "Bubble Tea Taro"
+                    emoji: "🧋"
+                    quantity: 145
+                    revenue: 362500
+                  - _id: "64a1b2c3d4e5f6a7b8c9d0e2"
+                    name: "Croissant au beurre"
+                    emoji: "🥐"
+                    quantity: 98
+                    revenue: 78400
+                neverOrdered:
+                  - _id: "64a1b2c3d4e5f6a7b8c9d0e9"
+                    name: "Glace Mangue"
+                    emoji: "🍦"
+                    category: glaces
+      '401':
+        $ref: '#/components/responses/Unauthorized'
+      '403':
+        $ref: '#/components/responses/Forbidden'
+
+/admin/stats/reservations:
+  get:
+    tags: [Admin - Stats]
+    summary: "[Admin] Statistiques des réservations"
+    description: |
+      Analyse complète des réservations :
+      - Taux de confirmation et d'annulation
+      - Répartition par occasion, créneau horaire, jour de la semaine
+      - Évolution dans le temps
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: query
+        name: period
+        schema:
+          type: string
+          enum: [week, month, year]
+          default: month
+      - in: query
+        name: year
+        schema: { type: integer }
+        example: 2024
+      - in: query
+        name: month
+        schema: { type: integer, minimum: 1, maximum: 12 }
+        example: 12
+    responses:
+      '200':
+        description: Stats réservations récupérées
+        content:
+          application/json:
+            example:
+              success: true
+              data:
+                period: month
+                totals:
+                  reservations: 120
+                  totalGuests: 480
+                  avgGuestsPerRes: 4
+                  pending: 8
+                  confirmationRate: "78.3%"
+                  cancellationRate: "5.0%"
+                byStatus:
+                  - _id: confirmee
+                    count: 94
+                  - _id: terminee
+                    count: 18
+                  - _id: annulee
+                    count: 6
+                byOccasion:
+                  - _id: aucune
+                    count: 65
+                  - _id: anniversaire
+                    count: 35
+                  - _id: romantique
+                    count: 20
+                byTimeSlot:
+                  - _id: "19:00"
+                    count: 42
+                    totalGuests: 168
+                  - _id: "20:00"
+                    count: 35
+                    totalGuests: 140
+                byDayOfWeek:
+                  - day: Samedi
+                    count: 28
+                    totalGuests: 112
+                  - day: Vendredi
+                    count: 22
+                    totalGuests: 88
+                evolution:
+                  - _id: "2024-12-01"
+                    count: 4
+                    totalGuests: 16
+      '401':
+        $ref: '#/components/responses/Unauthorized'
+      '403':
+        $ref: '#/components/responses/Forbidden'
+
+/admin/stats/clients:
+  get:
+    tags: [Admin - Stats]
+    summary: "[Admin] Statistiques clients"
+    description: |
+      Vue d'ensemble sur la base clients :
+      - Totaux (tous clients, nouveaux ce mois, actifs)
+      - Top 10 meilleurs clients (par CA)
+      - Courbe d'inscriptions sur 12 mois
+      - Commandes anonymes (sans compte)
+    security:
+      - BearerAuth: []
+    responses:
+      '200':
+        description: Stats clients récupérées
+        content:
+          application/json:
+            example:
+              success: true
+              data:
+                totals:
+                  clients: 215
+                  newThisMonth: 18
+                  activeLastMonth: 87
+                  anonymousOrders: 45
+                topClients:
+                  - _id: "64a1b2c3d4e5f6a7b8c9d0e1"
+                    name: "Ama Koffi"
+                    email: "ama@example.com"
+                    orderCount: 24
+                    totalSpent: 62400
+                    avgOrder: 2600
+                    lastOrderAt: "2024-12-20T14:30:00.000Z"
+                registrations:
+                  - _id: "2024-01"
+                    count: 12
+                  - _id: "2024-02"
+                    count: 8
+      '401':
+        $ref: '#/components/responses/Unauthorized'
+      '403':
+        $ref: '#/components/responses/Forbidden'

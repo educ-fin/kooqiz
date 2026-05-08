@@ -1,0 +1,209 @@
+# ============================================================
+# AUTH ROUTES
+# ============================================================
+
+/auth/register:
+  post:
+    tags: [Auth]
+    summary: Créer un compte client
+    description: Inscription d'un nouvel utilisateur avec rôle `client` par défaut.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, email, password]
+            properties:
+              name:
+                type: string
+                minLength: 2
+                maxLength: 60
+                example: Kofi Mensah
+              email:
+                type: string
+                format: email
+                example: kofi@example.com
+              phone:
+                type: string
+                example: "+22961000000"
+              password:
+                type: string
+                minLength: 8
+                description: "Doit contenir au moins 1 majuscule, 1 minuscule, 1 chiffre"
+                example: MonMotDePasse1
+    responses:
+      '201':
+        description: Compte créé avec succès
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthResponse'
+      '409':
+        description: Email déjà utilisé
+        content:
+          application/json:
+            example:
+              success: false
+              message: Un compte existe déjà avec cet email.
+      '422':
+        $ref: '#/components/responses/ValidationError'
+
+/auth/login:
+  post:
+    tags: [Auth]
+    summary: Se connecter
+    description: |
+      Retourne un `accessToken` (7j) et un `refreshToken` (30j).
+      Utilisez le `accessToken` dans le header `Authorization: Bearer <token>`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [email, password]
+            properties:
+              email:
+                type: string
+                format: email
+                example: admin@kooqiz.com
+              password:
+                type: string
+                example: Kooqiz@Admin2024!
+          examples:
+            admin:
+              summary: Connexion Admin
+              value:
+                email: admin@kooqiz.com
+                password: Kooqiz@Admin2024!
+            client:
+              summary: Connexion Client
+              value:
+                email: client@example.com
+                password: ClientPass1
+    responses:
+      '200':
+        description: Connexion réussie
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthResponse'
+      '401':
+        description: Identifiants incorrects ou compte désactivé
+        content:
+          application/json:
+            example:
+              success: false
+              message: Email ou mot de passe incorrect.
+
+/auth/refresh:
+  post:
+    tags: [Auth]
+    summary: Renouveler le token d'accès
+    description: Échange un `refreshToken` contre un nouveau `accessToken`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [refreshToken]
+            properties:
+              refreshToken:
+                type: string
+                example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    responses:
+      '200':
+        description: Token renouvelé
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthResponse'
+      '401':
+        description: Refresh token invalide ou révoqué
+
+/auth/logout:
+  post:
+    tags: [Auth]
+    summary: Se déconnecter
+    security:
+      - BearerAuth: []
+    responses:
+      '200':
+        description: Déconnexion réussie
+        content:
+          application/json:
+            example:
+              success: true
+              message: Déconnexion réussie
+      '401':
+        $ref: '#/components/responses/Unauthorized'
+
+/auth/me:
+  get:
+    tags: [Auth]
+    summary: Voir son profil
+    security:
+      - BearerAuth: []
+    responses:
+      '200':
+        description: Profil récupéré
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean, example: true }
+                data:
+                  $ref: '#/components/schemas/User'
+      '401':
+        $ref: '#/components/responses/Unauthorized'
+  put:
+    tags: [Auth]
+    summary: Modifier son profil
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:  { type: string, example: Nouveau Nom }
+              phone: { type: string, example: "+22967000000" }
+    responses:
+      '200':
+        description: Profil mis à jour
+      '401':
+        $ref: '#/components/responses/Unauthorized'
+
+/auth/change-password:
+  put:
+    tags: [Auth]
+    summary: Changer son mot de passe
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [currentPassword, newPassword]
+            properties:
+              currentPassword:
+                type: string
+                example: AncienPass1
+              newPassword:
+                type: string
+                minLength: 8
+                example: NouveauPass2
+    responses:
+      '200':
+        description: Mot de passe modifié, nouveaux tokens retournés
+      '400':
+        description: Mot de passe actuel incorrect
+      '401':
+        $ref: '#/components/responses/Unauthorized'

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Kooqiz — Restaurant & Pâtisserie artisanale à Cotonou. Bubble tea, pâtisseries, plats du terroir, pizzas. Commandez en ligne ou réservez votre table." />
+  <meta name="keywords" content="restaurant cotonou, pâtisserie, bubble tea, pizza, commande en ligne, kooqiz" />
+  <meta name="author" content="Kooqiz" />
+  <meta name="theme-color" content="#4A2C1F" />
+  <meta property="og:type"        content="website" />
+  <meta property="og:title"       content="Kooqiz — Restaurant & Pâtisserie" />
+  <meta property="og:description" content="Saveurs authentiques, pâtisseries artisanales et bubble teas signature à Cotonou, Bénin." />
+  <meta property="og:locale"      content="fr_BJ" />
+  <meta property="og:site_name"   content="Kooqiz" />
+  <meta name="twitter:card"        content="summary_large_image" />
+  <meta name="twitter:title"       content="Kooqiz — Restaurant & Pâtisserie" />
+  <meta name="twitter:description" content="Saveurs authentiques, pâtisseries artisanales et bubble teas signature à Cotonou, Bénin." />
+  <title>Kooqiz — Restaurant & Pâtisserie</title>
+  <link rel="icon" type="image/svg+xml" href="assets/svg/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+</head>
+<body>
+
+  <!-- LOADER -->
+  <div id="loader" role="status" aria-label="Chargement de Kooqiz">
+    <div class="loader-inner">
+      <svg class="loader-logo" viewBox="0 0 160 64" xmlns="http://www.w3.org/2000/svg">
+        <text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle"
+          font-family="Cormorant Garamond, serif" font-size="32" fill="#F5EDE4" font-weight="600" letter-spacing="2">Kooqiz</text>
+      </svg>
+      <div class="loader-tagline">Restaurant &amp; Pâtisserie</div>
+      <div class="loader-bar"><div class="loader-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- NAVBAR -->
+  <nav id="navbar" role="navigation" aria-label="Navigation principale">
+    <div class="nav-container">
+      <a href="/" class="nav-logo" data-link aria-label="Kooqiz — Accueil">
+        <span class="logo-k">K</span>ooqiz
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Ouvrir le menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-links" id="navLinks" role="list">
+        <li><a href="/"            data-link class="nav-link active">Accueil</a></li>
+        <li><a href="/menu"        data-link class="nav-link">Menu</a></li>
+        <li><a href="/commande"    data-link class="nav-link">Commander</a></li>
+        <li><a href="/reservation" data-link class="nav-link">Réservation</a></li>
+        <li><a href="/galerie"     data-link class="nav-link">À propos</a></li>
+        <li><a href="/faq"         data-link class="nav-link">FAQ</a></li>
+        <li><a href="/contact"     data-link class="nav-link">Contact</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button class="cart-btn" id="cartBtn" aria-label="Voir le panier">
+          <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+          <span class="cart-count" id="cartCount" aria-live="polite">0</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- APP VIEW -->
+  <main id="app" role="main" aria-live="polite"></main>
+
+  <!-- CART DRAWER -->
+  <div class="cart-overlay" id="cartOverlay" aria-hidden="true"></div>
+  <aside class="cart-drawer" id="cartDrawer" aria-label="Panier" aria-hidden="true">
+    <div class="cart-header">
+      <h3>Mon Panier</h3>
+      <button class="cart-close" id="cartClose" aria-label="Fermer le panier">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="cart-items" id="cartItems" role="list"></div>
+    <div class="cart-footer">
+      <div class="cart-total">
+        <span>Total estimé</span>
+        <strong id="cartTotal">0 FCFA</strong>
+      </div>
+      <a href="/commande" data-link class="btn btn-primary btn-full" id="checkoutBtn">
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        Passer la commande
+      </a>
+    </div>
+  </aside>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- Utils -->
+  <script src="js/utils/helpers.js"></script>
+  <script src="js/utils/router.js"></script>
+  <script src="js/utils/cart.js"></script>
+  <script src="js/utils/data.js"></script>
+
+  <!-- Components -->
+  <script src="js/components/navbar.js"></script>
+  <script src="js/components/productCard.js"></script>
+  <script src="js/components/modal.js"></script>
+  <script src="js/components/ui.js"></script>
+
+  <!-- Pages -->
+  <script src="js/pages/home.js"></script>
+  <script src="js/pages/menu.js"></script>
+  <script src="js/pages/order.js"></script>
+  <script src="js/pages/reservation.js"></script>
+  <script src="js/pages/gallery.js"></script>
+  <script src="js/pages/contact.js"></script>
+  <script src="js/pages/faq.js"></script>
+  <script src="js/pages/notFound.js"></script>
+
+  <!-- Three.js Hero -->
+  <script src="three/hero3d.js"></script>
+
+  <!-- App Bootstrap -->
+  <script src="js/app.js"></script>
+
+</body>
+</html>

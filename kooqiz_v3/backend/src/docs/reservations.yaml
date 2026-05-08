@@ -1,0 +1,304 @@
+# ============================================================
+# RESERVATIONS ROUTES
+# ============================================================
+
+/reservations:
+  post:
+    tags: [Reservations]
+    summary: Créer une réservation (public)
+    description: |
+      Réserve une table pour une date et un horaire donnés.
+      La capacité maximale est de **8 réservations par créneau horaire**.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [customer, date, time, guests]
+            properties:
+              customer:
+                type: object
+                required: [name, phone]
+                properties:
+                  name:  { type: string, example: Jean Dupont }
+                  phone: { type: string, example: "+22961234567" }
+                  email: { type: string, format: email, example: jean@example.com }
+              date:
+                type: string
+                format: date
+                example: "2024-12-25"
+              time:
+                type: string
+                pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+                example: "19:00"
+              guests:
+                type: integer
+                minimum: 1
+                maximum: 20
+                example: 4
+              occasion:
+                type: string
+                enum: [aucune, anniversaire, romantique, affaires, famille, autre]
+                default: aucune
+                example: anniversaire
+              tablePreference:
+                type: string
+                enum: [aucune, interieur, terrasse, salon-prive, fenetre]
+                default: aucune
+              specialRequests:
+                type: string
+                maxLength: 500
+                example: "Nous célébrons un anniversaire, serait-il possible d'avoir un gâteau ?"
+              duration:
+                type: integer
+                description: Durée estimée en minutes
+                default: 90
+                example: 120
+              isPrivateEvent:
+                type: boolean
+                default: false
+          examples:
+            anniversaire:
+              summary: Réservation d'anniversaire
+              value:
+                customer:
+                  name: Marie Kofi
+                  phone: "+22967891234"
+                  email: marie@example.com
+                date: "2024-12-25"
+                time: "19:30"
+                guests: 6
+                occasion: anniversaire
+                tablePreference: salon-prive
+                specialRequests: "Décoration anniversaire pour 30 ans"
+            simple:
+              summary: Réservation simple
+              value:
+                customer:
+                  name: Paul Mensah
+                  phone: "+22961000111"
+                date: "2024-12-20"
+                time: "12:00"
+                guests: 2
+    responses:
+      '201':
+        description: Réservation créée avec succès
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success: { type: boolean, example: true }
+                message: { type: string, example: Réservation créée avec succès }
+                data:
+                  $ref: '#/components/schemas/Reservation'
+      '409':
+        description: Créneau complet
+        content:
+          application/json:
+            example:
+              success: false
+              message: "Le créneau 19:00 est complet pour cette date. Veuillez choisir un autre horaire."
+      '422':
+        $ref: '#/components/responses/ValidationError'
+
+/reservations/slots:
+  get:
+    tags: [Reservations]
+    summary: Créneaux disponibles pour une date
+    description: Retourne les créneaux horaires avec leur disponibilité pour une date donnée.
+    parameters:
+      - in: query
+        name: date
+        required: true
+        schema: { type: string, format: date }
+        example: "2024-12-25"
+      - in: query
+        name: guests
+        schema: { type: integer, minimum: 1 }
+        example: 4
+    responses:
+      '200':
+        description: Créneaux disponibles
+        content:
+          application/json:
+            example:
+              success: true
+              data:
+                date: "2024-12-25"
+                slots:
+                  - time: "12:00"
+                    available: true
+                    remaining: 6
+                  - time: "13:00"
+                    available: true
+                    remaining: 8
+                  - time: "19:00"
+                    available: false
+                    remaining: 0
+                  - time: "20:00"
+                    available: true
+                    remaining: 3
+
+# ============================================================
+# ADMIN - RESERVATIONS
+# ============================================================
+
+/admin/reservations:
+  get:
+    tags: [Admin - Reservations]
+    summary: "[Admin] Lister toutes les réservations"
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum: [en-attente, confirmee, annulee, terminee, no-show]
+      - in: query
+        name: date
+        schema: { type: string, format: date }
+        description: Filtrer par date exacte
+        example: "2024-12-25"
+      - in: query
+        name: dateFrom
+        schema: { type: string, format: date }
+      - in: query
+        name: dateTo
+        schema: { type: string, format: date }
+      - in: query
+        name: search
+        schema: { type: string }
+        description: Chercher par nom ou téléphone
+      - in: query
+        name: page
+        schema: { type: integer, default: 1 }
+      - in: query
+        name: limit
+        schema: { type: integer, default: 20 }
+    responses:
+      '200':
+        description: Réservations récupérées
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:    { type: boolean }
+                data:
+                  type: array
+                  items: { $ref: '#/components/schemas/Reservation' }
+                pagination: { $ref: '#/components/schemas/Pagination' }
+
+/admin/reservations/calendar:
+  get:
+    tags: [Admin - Reservations]
+    summary: "[Admin] Vue calendrier des réservations"
+    description: Retourne les réservations groupées par date pour l'affichage calendrier.
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: query
+        name: month
+        schema: { type: integer, minimum: 1, maximum: 12 }
+        example: 12
+      - in: query
+        name: year
+        schema: { type: integer }
+        example: 2024
+    responses:
+      '200':
+        description: Calendrier récupéré
+        content:
+          application/json:
+            example:
+              success: true
+              data:
+                "2024-12-25":
+                  count: 4
+                  guests: 14
+                  reservations:
+                    - _id: "64a1..."
+                      time: "19:00"
+                      guests: 4
+                      customer: { name: Jean Dupont }
+                "2024-12-26":
+                  count: 2
+                  guests: 6
+
+/admin/reservations/{id}:
+  get:
+    tags: [Admin - Reservations]
+    summary: "[Admin] Détail d'une réservation"
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    responses:
+      '200':
+        description: Réservation trouvée
+      '404':
+        $ref: '#/components/responses/NotFound'
+  delete:
+    tags: [Admin - Reservations]
+    summary: "[Admin uniquement] Supprimer une réservation"
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    responses:
+      '200':
+        description: Réservation supprimée
+      '403':
+        $ref: '#/components/responses/Forbidden'
+
+/admin/reservations/{id}/status:
+  patch:
+    tags: [Admin - Reservations]
+    summary: "[Admin] Mettre à jour le statut d'une réservation"
+    security:
+      - BearerAuth: []
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status:
+                type: string
+                enum: [en-attente, confirmee, annulee, terminee, no-show]
+              note:
+                type: string
+                example: "Confirmation envoyée par SMS"
+              cancelReason:
+                type: string
+          examples:
+            confirm:
+              summary: Confirmer
+              value: { status: confirmee, note: "Table réservée pour vous !" }
+            cancel:
+              summary: Annuler
+              value: { status: annulee, cancelReason: "Fermeture exceptionnelle" }
+            noshow:
+              summary: No-show
+              value: { status: no-show }
+    responses:
+      '200':
+        description: Statut mis à jour
+      '404':
+        $ref: '#/components/responses/NotFound'

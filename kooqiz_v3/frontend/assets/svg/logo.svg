@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80" fill="none">
+  <!-- Background pill -->
+  <rect x="2" y="2" width="196" height="76" rx="38" fill="#2A1509" stroke="#C9A84C" stroke-width="1.5"/>
+  <!-- K letter decorative -->
+  <text x="28" y="52" font-family="Cormorant Garamond, Georgia, serif" font-size="46" fill="#C9A84C" font-weight="700">K</text>
+  <!-- ooqiz text -->
+  <text x="60" y="52" font-family="Cormorant Garamond, Georgia, serif" font-size="36" fill="#F5EDE4" font-weight="400">ooqiz</text>
+  <!-- Dot accent -->
+  <circle cx="172" cy="28" r="4" fill="#C9A84C" opacity="0.7"/>
+</svg>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Kooqiz Admin — Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="../frontend/assets/svg/favicon.svg" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+  <!-- Socket.io client (servi par le backend) -->
+  <script src="http://localhost:5000/socket.io/socket.io.js"></script>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body>
+
+  <!-- ======= LOADER ======= -->
+  <div id="adminLoader">
+    <div class="loader-content">
+      <div class="loader-logo"><span class="gold">K</span>ooqiz</div>
+      <div class="loader-sub">Administration</div>
+      <div class="loader-spinner"></div>
+    </div>
+  </div>
+
+  <!-- ======= LOGIN SCREEN ======= -->
+  <div id="loginScreen" class="hidden">
+    <div class="login-bg">
+      <div class="login-orb login-orb-1"></div>
+      <div class="login-orb login-orb-2"></div>
+      <div class="login-orb login-orb-3"></div>
+    </div>
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo"><span class="gold">K</span>ooqiz</div>
+        <div class="login-title">Administration</div>
+        <p class="login-sub">Connectez-vous à votre espace</p>
+      </div>
+      <form id="loginForm" class="login-form">
+        <div class="form-group">
+          <label>Email</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-envelope"></i>
+            <input type="email" id="loginEmail" placeholder="admin@kooqiz.com" required autocomplete="email" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Mot de passe</label>
+          <div class="input-wrap">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password" />
+            <button type="button" class="toggle-password" id="togglePwd">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="login-error hidden" id="loginError"></div>
+        <button type="submit" class="btn-login" id="loginBtn">
+          <span id="loginBtnText">Se connecter</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======= MAIN APP (après login) ======= -->
+  <div id="adminApp" class="hidden">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo"><span class="gold">K</span>ooqiz</div>
+        <div class="sidebar-subtitle">Administration</div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Principal</div>
+        <a href="#" class="nav-item active" data-page="dashboard">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-page="orders">
+          <i class="fa-solid fa-bag-shopping"></i>
+          <span>Commandes</span>
+          <span class="nav-badge" id="pendingOrdersBadge">0</span>
+        </a>
+        <a href="#" class="nav-item" data-page="reservations">
+          <i class="fa-regular fa-calendar-check"></i>
+          <span>Réservations</span>
+          <span class="nav-badge nav-badge-blue" id="pendingResBadge">0</span>
+        </a>
+
+        <div class="nav-section-label">Catalogue</div>
+        <a href="#" class="nav-item" data-page="menu">
+          <i class="fa-solid fa-utensils"></i>
+          <span>Menu & Produits</span>
+        </a>
+
+        <div class="nav-section-label">Analyse</div>
+        <a href="#" class="nav-item" data-page="stats">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Statistiques</span>
+        </a>
+        <a href="#" class="nav-item" data-page="users">
+          <i class="fa-solid fa-users"></i>
+          <span>Clients</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user" id="sidebarUser">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <div class="user-info">
+            <div class="user-name" id="userName">Admin</div>
+            <div class="user-role" id="userRole">Administrateur</div>
+          </div>
+        </div>
+        <button class="btn-logout" id="logoutBtn" title="Déconnexion">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-wrap">
+
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div class="topbar-title" id="topbarTitle">Dashboard</div>
+        <div class="topbar-actions">
+          <!-- Backend status -->
+          <div class="status-dot" id="statusDot" title="Statut backend">
+            <span class="dot dot-green"></span>
+            <span class="dot-label">En ligne</span>
+          </div>
+          <!-- Notifications -->
+          <button class="topbar-btn notif-btn" id="notifBtn">
+            <i class="fa-solid fa-bell"></i>
+            <span class="notif-count hidden" id="notifCount">0</span>
+          </button>
+          <!-- Voir le site -->
+          <a href="../frontend/index.html" target="_blank" class="topbar-btn" title="Voir le site">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          </a>
+        </div>
+      </header>
+
+      <!-- NOTIFICATION PANEL -->
+      <div class="notif-panel hidden" id="notifPanel">
+        <div class="notif-header">
+          <span>Notifications</span>
+          <button id="clearNotifs" class="btn-link">Tout effacer</button>
+        </div>
+        <div class="notif-list" id="notifList">
+          <div class="notif-empty">Aucune notification</div>
+        </div>
+      </div>
+
+      <!-- PAGE VIEW -->
+      <main class="page-content" id="pageContent"></main>
+
+    </div>
+  </div>
+
+  <!-- ======= MODAL CONTAINER ======= -->
+  <div id="modalContainer"></div>
+
+  <!-- ======= TOAST ======= -->
+  <div class="admin-toast" id="adminToast"></div>
+
+  <!-- Scripts — ordre strict -->
+  <script src="js/utils/adminApi.js"></script>
+  <script src="js/utils/adminRouter.js"></script>
+  <script src="js/utils/adminHelpers.js"></script>
+  <script src="js/components/adminModal.js"></script>
+  <script src="js/components/adminCharts.js"></script>
+  <script src="js/pages/dashboard.js"></script>
+  <script src="js/pages/orders.js"></script>
+  <script src="js/pages/reservations.js"></script>
+  <script src="js/pages/menuManager.js"></script>
+  <script src="js/pages/stats.js"></script>
+  <script src="js/pages/users.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
